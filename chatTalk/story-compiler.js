@@ -42,6 +42,7 @@
       for (const answer of prompt.answers) {
         answerIds.push(answer.id);
         if (!Array.isArray(answer.matches) || answer.matches.length === 0) fail(`${answer.id} に正解がありません`);
+        if (answer.beforeReplies != null) validateLines(answer.beforeReplies, `${answer.id} の判定前`);
         validateLines(answer.replies, `${answer.id} の返答`);
         if (answer.nextPromptId && !promptIds.includes(answer.nextPromptId)) fail(`質問 ${answer.nextPromptId} が見つかりません`);
       }
