@@ -2,9 +2,13 @@ function createClearCard(source, startedAt, finishedAt, onLoad) {
   const date = new Date(startedAt);
   const pad = value => String(value).padStart(2, '0');
   const day = `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
-  const seconds = Math.max(0, Math.floor((finishedAt - startedAt) / 1000));
-  const duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(':');
-  const caption = `${day} 修理時間　${duration}`;
+  const starred = finishedAt === null;
+  let duration = '★';
+  if (!starred) {
+    const seconds = Math.max(0, Math.floor((finishedAt - startedAt) / 1000));
+    duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(':');
+  }
+  const caption = starred ? `${day} ${duration}` : `${day} 修理時間　${duration}`;
   const alt = `修理完了のクリアカード　${caption}`;
   const container = document.createElement('span');
   container.textContent = 'クリアカードを作成中…';
@@ -43,8 +47,18 @@ function createClearCard(source, startedAt, finishedAt, onLoad) {
       }
     }
     drawText(day, margin);
-    const timeWidth = ((kanji.length + 1) * 16 + duration.length * 8) * scale;
-    drawText(`${kanji}　${duration}`, canvas.width - margin - timeWidth);
+    const durationWidth = (starred ? '00:00:00'.length : duration.length) * 8 * scale;
+    const durationX = canvas.width - margin - durationWidth;
+    if (starred) {
+      ctx.fillStyle = '#69ff86';
+      ctx.font = `${16 * scale}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(duration, durationX + durationWidth / 2, y + 8 * scale);
+    } else {
+      drawText(kanji, durationX - (kanji.length + 1) * 16 * scale);
+      drawText(duration, durationX);
+    }
 
     // ローカルファイルを直接開き、ブラウザーがJPEG書き出しを制限する場合も絵を表示する。
     let jpeg;
