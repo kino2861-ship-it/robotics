@@ -153,12 +153,12 @@ function promptMessage(message, input) {
     ? { ...parts, text: parts.text.replaceAll('{input}', input) } : parts;
 }
 function messageRecords(message, mine, iso = new Date().toISOString()) {
-  const { text = '', image, alt, file } = messageParts(message);
+  const { text = '', image, alt, file, clearCardStar } = messageParts(message);
   const details = { mine, iso, read: false };
   const records = [];
   if (text || (!image && !file)) records.push({ text, ...details });
   if (file) records.push({ text: '', file, ...details });
-  if (image) records.push({ text: '', image, alt: alt || '画像', ...details });
+  if (image) records.push({ text: '', image, alt: alt || '画像', clearCardStar, ...details });
   return records;
 }
 function messagePreview(message) {
@@ -255,12 +255,15 @@ function renderRecord(chat, record, index) {
   }
   if (record.file) bubble.append(createFileCard(record.file, record.iso));
   // 旧履歴には生成後のファイル名が入っている場合もある。
-  if (['./images/clearCard.jpg', './images/clearCard2.jpg'].includes(record.image) && chat.completed.has('game-clear')) {
+  if (['./images/clearCard.jpg', './images/clearCard2.jpg'].includes(record.image) &&
+      (record.clearCardStar || chat.completed.has('game-clear'))) {
     // 成功後は送信が閉じるため、最後の S0007 が受理された送信。旧版の履歴にも同じ時刻がある。
-    const sent = chat.transcript.findLast(entry => entry.mine && normalized(entry.text) === 's0007');
+    const finishedAt = record.clearCardStar ? null : Date.parse(
+      chat.transcript.findLast(entry => entry.mine && normalized(entry.text) === 's0007')?.iso
+    );
     bubble.classList.add('image-only');
-    if (sent) {
-      bubble.append(createClearCard('./images/clearCard.jpg', chat.startedAt, Date.parse(sent.iso), scrollToLatest));
+    if (!Number.isNaN(finishedAt)) {
+      bubble.append(createClearCard('./images/clearCard.jpg', chat.startedAt, finishedAt, scrollToLatest));
     } else {
       bubble.textContent = IMAGE_DISPLAY_ERROR;
     }
@@ -692,7 +695,7 @@ async function send(raw) {
   const resultReplies = prompt
     ? (answer ? answer.replies : Array.isArray(prompt.invalidReply) ? prompt.invalidReply : [prompt.invalidReply])
     : item ? (replyVariant?.replies || item.replies) : [chat.script.fallback];
-  const beforeReplies = (prompt?.beforeReplies || []).map(entry => promptMessage(entry, text));
+  const beforeReplies = (answer?.beforeReplies ?? prompt?.beforeReplies ?? []).map(entry => promptMessage(entry, text));
   const replies = resultReplies.map(entry => prompt ? promptMessage(entry, text) : messageParts(entry));
   if (beforeReplies.length && replies.length && prompt.resultDelayMs != null) {
     replies[0] = { ...replies[0], delayMs: prompt.resultDelayMs };
